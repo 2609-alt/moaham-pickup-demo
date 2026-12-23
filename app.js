@@ -12,7 +12,7 @@ const initialState = {
   ],
   activeAction: null,
   currentView: 'dashboard',
-  deviceUrl: '',
+  deviceUrl: 'http://10.150.2.74',
   deviceConnected: false,
   currentAngle: 60
 };
@@ -24,7 +24,7 @@ let toastTimer;
 function readState(){
  try{
   const stored=JSON.parse(localStorage.getItem(STORE_KEY));
-  const result=stored?{...structuredClone(initialState),...stored,activeAction:null,currentView:'dashboard',deviceConnected:false,currentAngle:stored.currentAngle===20?60:stored.currentAngle??60}:structuredClone(initialState);
+  const result=stored?{...structuredClone(initialState),...stored,activeAction:null,currentView:'dashboard',deviceConnected:false,deviceUrl:stored.deviceUrl||initialState.deviceUrl,currentAngle:stored.currentAngle===20?60:stored.currentAngle??60}:structuredClone(initialState);
   if(Array.isArray(result.slots)){
    const demoBorrow=result.slots.find(s=>s.id==='B'&&s.borrower==='학생 B');
    if(demoBorrow){demoBorrow.state='available';demoBorrow.borrower=null;demoBorrow.due=null;}
@@ -141,7 +141,7 @@ async function connectDevice(options={}){
  }
 }
 async function sendServoAngle(angle){
- if(![0,20,100].includes(angle))return false;
+ if(![0,60,140].includes(angle))return false;
  if(!state.deviceUrl){
   state.currentAngle=angle;
   save();
@@ -220,7 +220,7 @@ async function finishAction(type){
  },900);
 }
 function openModal(html){const wrap=document.createElement('div');wrap.className='modal-backdrop';wrap.id='modal-backdrop';wrap.innerHTML=`<div class="modal" role="dialog" aria-modal="true">${html}</div>`;document.body.appendChild(wrap);wrap.addEventListener('click',e=>{if(e.target===wrap)wrap.remove();});}
-document.addEventListener('submit',e=>{if(e.target.id==='device-connect-form'){e.preventDefault();connectDevice();return;}if(e.target.id==='login-form'){e.preventDefault();const name=new FormData(e.target).get('name').trim();if(!name)return;state.student={name};state.currentView='dashboard';addActivity('시연 계정 로그인',name);save();render();showToast(`${name}님, 환영합니다.`);}});
+document.addEventListener('submit',e=>{if(e.target.id==='device-connect-form'){e.preventDefault();connectDevice();return;}if(e.target.id==='login-form'){e.preventDefault();const name=new FormData(e.target).get('name').trim();if(!name)return;state.student={name};state.currentView='dashboard';addActivity('시연 계정 로그인',name);save();render();showToast(`${name}님, 환영합니다.`);if(state.deviceUrl)connectDevice({silent:true});}});
 document.addEventListener('click',e=>{
  const view=e.target.closest('[data-view]');if(view){state.currentView=view.dataset.view;save();render();return;}
  const btn=e.target.closest('[data-action]');if(!btn)return;const action=btn.dataset.action,id=btn.dataset.slot;
@@ -234,7 +234,7 @@ document.addEventListener('click',e=>{
  if(action==='begin-borrow'||action==='begin-return'){document.getElementById('modal-backdrop')?.remove();startAction(action==='begin-borrow'?'borrow':'return',id);return;}
  if(action==='confirm-pickup'){finishAction('borrow');return;}
  if(action==='confirm-return'){finishAction('return');return;}
- if(action==='cancel-action'){const previous=state.activeAction?.previousAngle??20;sendServoAngle(previous).then(ok=>{if(!ok)return;state.activeAction=null;save();render();showToast('동작 취소 · 이전 각도 '+previous+'° 복귀');});return;}
+ if(action==='cancel-action'){const previous=state.activeAction?.previousAngle??60;sendServoAngle(previous).then(ok=>{if(!ok)return;state.activeAction=null;save();render();showToast('동작 취소 · 이전 각도 '+previous+'° 복귀');});return;}
  if(action==='servo-angle'){sendServoAngle(Number(btn.dataset.angle)).then(ok=>{if(ok){render();showToast(state.deviceConnected?`실제 서보에 ${btn.dataset.angle}° 명령 전송`:`시연 모드 · ${btn.dataset.angle}°`);}});return;}
  if(action==='disconnect-device'){state.deviceConnected=false;state.deviceStatus='disconnected';state.deviceError='';save();render();showToast('웹 제어 연결을 해제했어요.');return;}
  if(action==='clear-history'){state.activity=[];save();render();showToast('활동 기록을 지웠어요.');return;}
