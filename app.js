@@ -3,11 +3,11 @@ const initialState = {
   student: null,
   slots: [
     { id: 'A', item: '그래프용 자 세트', category: '수학 도구', state: 'available', borrower: null, due: null },
-    { id: 'B', item: '조도 센서 키트', category: '과학 실험 도구', state: 'loaned', borrower: '학생 B', due: '오늘 16:30' },
+    { id: 'B', item: '조도 센서 키트', category: '과학 실험 도구', state: 'available', borrower: null, due: null },
     { id: 'C', item: '보드마카 4색 세트', category: '교실 공용 물품', state: 'available', borrower: null, due: null }
   ],
   activity: [
-    { text: 'B칸 조도 센서 키트 대여 중', time: '최근 기록 · 학생 B' },
+    { text: 'A 그래프용 자 20° · B 조도 센서 0° · C 보드마카 100°', time: '품목별 서보 위치' },
     { text: '장치 연결 확인 완료', time: '오늘 09:10 · 시연 장치' }
   ],
   activeAction: null,
@@ -22,8 +22,15 @@ state.deviceError = '';
 state.lastDeviceCheck = null;
 let toastTimer;
 function readState(){
-  try { const stored=JSON.parse(localStorage.getItem(STORE_KEY)); return stored ? {...structuredClone(initialState),...stored, activeAction:null, currentView:'dashboard', deviceConnected:false, currentAngle:stored.currentAngle ?? 20} : structuredClone(initialState); }
-  catch { return structuredClone(initialState); }
+ try{
+  const stored=JSON.parse(localStorage.getItem(STORE_KEY));
+  const result=stored?{...structuredClone(initialState),...stored,activeAction:null,currentView:'dashboard',deviceConnected:false,currentAngle:stored.currentAngle??20}:structuredClone(initialState);
+  if(Array.isArray(result.slots)){
+   const demoBorrow=result.slots.find(s=>s.id==='B'&&s.borrower==='학생 B'&&s.due==='오늘 16:30');
+   if(demoBorrow){demoBorrow.state='available';demoBorrow.borrower=null;demoBorrow.due=null;}
+  }
+  return result;
+ }catch{return structuredClone(initialState);}
 }
 function save(){ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
 const icons={
@@ -62,25 +69,26 @@ function dashboard(){
 function activeHeadline(){
  const a=state.activeAction,s=slot(a.slotId);
  if(!s)return '서보 동작을 준비하고 있어요.';
- if(a.stage==='moving')return '서보에 열기<br>신호를 보냈어요.';
- if(a.stage==='ready')return s.id+'칸 선택 완료';
+ if(a.stage==='moving')return s.id+'칸 위치로<br>이동하고 있어요.';
+ if(a.stage==='ready')return s.id+'칸 위치 선택 완료';
  if(a.stage==='verifying')return '대여 기록을<br>반영하고 있어요.';
  return s.id+'칸을 정리하고 있어요.';
 }
 function activeDescription(){
  const a=state.activeAction;
- if(a.stage==='moving')return 'D6 서보에 100° 열기 명령을 보냅니다. 슬롯 회전은 화면 애니메이션으로만 표시됩니다.';
- if(a.stage==='ready')return '실제 물품을 직접 확인한 뒤 버튼을 누르세요. 보관함의 회전과 센서는 연결되어 있지 않습니다.';
- if(a.stage==='verifying')return '확인 후 이 브라우저의 시연 대여 기록을 업데이트하고 서보에 20° 잠금 명령을 보냅니다.';
+ if(a.stage==='moving')return '선택한 물품의 각도 '+a.angle+'°를 D6 서보에 보냅니다.';
+ if(a.stage==='ready')return '실제 물품을 직접 확인한 뒤 버튼을 누르세요. 대여 기록은 이 브라우저의 시연 데이터입니다.';
+ if(a.stage==='verifying')return '선택한 각도를 유지하고 이 브라우저의 대여 기록을 업데이트합니다.';
  return '기기 상태를 확인하고 있어요.';
 }
 function activeActionButton(){const a=state.activeAction;if(a.stage==='moving')return `<button class="btn hero-cta" data-action="cancel-action">동작 취소</button>`;if(a.stage==='ready')return `<button class="btn hero-cta" data-action="${a.type==='borrow'?'confirm-pickup':'confirm-return'}">${a.type==='borrow'?'물품을 꺼냈어요':'물품을 넣고 반납 확인'} ${icons.arrow}</button>`;return `<button class="btn hero-cta" disabled>센서 확인 중…</button>`;}
 function loansPage(){return `<div class="welcome-row"><div><div class="eyebrow">MY CHECKOUTS</div><h1>내 대여</h1><p>현재 내가 대여 중인 공용 물품을 확인하고 반납할 수 있어요.</p></div></div><section class="page-card"><div class="panel-head"><h2>대여 목록</h2><span>브라우저 시연 데이터</span></div>${myLoans()}</section><div class="notice">대여 현황은 현재 브라우저에 저장되는 시연 데이터입니다. 실제 학교 계정 및 공용 서버와는 연결되어 있지 않습니다.</div>`;}
 function activityPage(){return `<div class="welcome-row"><div><div class="eyebrow">ACTIVITY LOG</div><h1>활동 기록</h1><p>대여와 반납 동작의 최근 기록입니다.</p></div><button class="btn btn-secondary" data-action="clear-history">기록 지우기</button></div><section class="page-card"><div class="table-wrap"><table class="data-table"><thead><tr><th>내용</th><th>사용자</th><th>시각</th><th>상태</th></tr></thead><tbody>${state.activity.map(a=>`<tr><td>${esc(a.text)}</td><td>${esc(a.actor||'기기')}</td><td>${esc(a.time)}</td><td><span class="status available">완료</span></td></tr>`).join('')||'<tr><td colspan="4">기록이 없습니다.</td></tr>'}</tbody></table></div></section>`;}
 function wheelBlock(){return `<div class="device-illustration"><div class="wheel-wrap"><div class="wheel-notch"></div>${wheelSvg()}<div class="wheel-center"></div></div></div>`;}
-function devicePage(){const linkState=state.deviceConnected?'UNO R4 WiFi 연결됨':state.deviceUrl?'주소 저장됨 · 미연결':'시연 모드';return `<div class="welcome-row"><div><div class="eyebrow">DEVICE CONTROL</div><h1>서보 제어</h1><p>D6 서보에 20° 잠금 / 100° 열기 신호를 보냅니다.</p></div></div><section class="page-card"><div class="device-layout">${wheelBlock()}<div><div class="eyebrow">MOAHAM-01</div><h2 class="page-title" style="font-size:21px;margin-top:7px">UNO R4 WiFi 연결</h2><p class="page-desc">보드 코드 업로드 후 시리얼 모니터에 나온 IP 주소를 입력하세요. 컴퓨터와 UNO R4 WiFi는 같은 Wi-Fi에 연결돼 있어야 합니다.</p><form id="device-connect-form" class="connect-form"><label class="field-label" for="device-url">기기 주소</label><div class="connect-input-row"><input class="field" id="device-url" name="url" placeholder="http://192.168.0.42" value="${esc(state.deviceUrl)}"><button class="btn btn-primary" type="submit">연결 확인</button></div></form><div class="setting-row"><div><b>상태</b><small>${state.deviceConnected?'웹 명령을 실제 보드로 전송합니다.':'연결 주소를 입력하고 확인하세요.'}</small></div><span class="pill-muted">${linkState}</span></div><div class="servo-test"><div class="servo-test-head"><div><b>서보 각도 테스트</b><small>기본 각도는 제공한 코드의 값이에요.</small></div><strong>${state.currentAngle}°</strong></div><div class="servo-buttons"><button class="btn btn-secondary" data-action="servo-angle" data-angle="20">20° 잠금</button><button class="btn btn-soft" data-action="servo-angle" data-angle="100">100° 열기</button></div></div><div class="notice">실제 연결에서는 이 페이지가 UNO R4 WiFi의 /api/servo 엔드포인트를 호출합니다. 모터 회전판과 센서는 아직 펌웨어에 연결되지 않아 화면에서만 시연합니다.</div></div></div></section><div class="section-head"><h2>슬롯 위치 · 화면 시연</h2></div><div class="slots-grid">${state.slots.map(s=>`<article class="slot-card"><div class="slot-top"><div class="slot-letter">${s.id}</div><span class="status ${s.state==='available'?'available':'loaned'}">${s.state==='available'?'비어 있음':'대여 중'}</span></div><h3>${esc(s.item)}</h3><p>${esc(s.category)}</p></article>`).join('')}</div>`;}
+function devicePage(){const linkState=state.deviceConnected?'UNO R4 WiFi 연결됨':state.deviceUrl?'주소 저장됨 · 미연결':'시연 모드';return `<div class="welcome-row"><div><div class="eyebrow">DEVICE CONTROL</div><h1>서보 제어</h1><p>D6 서보에 20° 잠금 / 100° 열기 신호를 보냅니다.</p></div></div><section class="page-card"><div class="device-layout">${wheelBlock()}<div><div class="eyebrow">MOAHAM-01</div><h2 class="page-title" style="font-size:21px;margin-top:7px">UNO R4 WiFi 연결</h2><p class="page-desc">보드 코드 업로드 후 시리얼 모니터에 나온 IP 주소를 입력하세요. 컴퓨터와 UNO R4 WiFi는 같은 Wi-Fi에 연결돼 있어야 합니다.</p><form id="device-connect-form" class="connect-form"><label class="field-label" for="device-url">기기 주소</label><div class="connect-input-row"><input class="field" id="device-url" name="url" placeholder="http://192.168.0.42" value="${esc(state.deviceUrl)}"><button class="btn btn-primary" type="submit">연결 확인</button></div></form><div class="setting-row"><div><b>상태</b><small>${state.deviceConnected?'웹 명령을 실제 보드로 전송합니다.':'연결 주소를 입력하고 확인하세요.'}</small></div><span class="pill-muted">${linkState}</span></div><div class="servo-test"><div class="servo-test-head"><div><b>서보 각도 테스트</b><small>기본 각도는 제공한 코드의 값이에요.</small></div><strong>${state.currentAngle}°</strong></div><div class="servo-buttons"><button class="btn btn-secondary" data-action="servo-angle" data-angle="20">A 자 · 20°</button><button class="btn btn-secondary" data-action="servo-angle" data-angle="0">B 조도 · 0°</button><button class="btn btn-soft" data-action="servo-angle" data-angle="100">C 마카 · 100°</button></div></div><div class="notice">실제 연결에서는 이 페이지가 UNO R4 WiFi의 /api/servo 엔드포인트를 호출합니다. 모터 회전판과 센서는 아직 펌웨어에 연결되지 않아 화면에서만 시연합니다.</div></div></div></section><div class="section-head"><h2>슬롯 위치 · 화면 시연</h2></div><div class="slots-grid">${state.slots.map(s=>`<article class="slot-card"><div class="slot-top"><div class="slot-letter">${s.id}</div><span class="status ${s.state==='available'?'available':'loaned'}">${s.state==='available'?'비어 있음':'대여 중'}</span></div><h3>${esc(s.item)}</h3><p>${esc(s.category)}</p></article>`).join('')}</div>`;}
 
 function slot(id){return state.slots.find(s=>s.id===id);}
+function slotTargetAngle(id){return ({A:20,B:0,C:100})[id]??20;}
 function render(){if(!state.student){renderLogin();return;}const pages={dashboard,loans:loansPage,activity:activityPage,device:devicePage};document.getElementById('app').innerHTML=`<div class="app-shell">${sidebar()}<main class="main">${topbar()}${(pages[state.currentView]||dashboard)()}</main></div>`;if(state.activeAction?.stage==='moving'){document.querySelectorAll('.wheel').forEach(w=>w.classList.add('spin-wheel'));}enhanceUI();}
 function showToast(message){const el=document.getElementById('toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600);}
 function addActivity(text,actor=state.student?.name||'기기'){state.activity.unshift({text,actor,time:`오늘 ${formatNow()}`});state.activity=state.activity.slice(0,30);}
@@ -133,7 +141,7 @@ async function connectDevice(options={}){
  }
 }
 async function sendServoAngle(angle){
- if(![20,100].includes(angle))return false;
+ if(![0,20,100].includes(angle))return false;
  if(!state.deviceUrl){
   state.currentAngle=angle;
   save();
@@ -168,8 +176,49 @@ async function sendServoAngle(angle){
   return false;
  }
 }
-async function startAction(type,id){if(state.activeAction){showToast('진행 중인 동작을 먼저 마쳐 주세요.');return;}const s=slot(id);if(!s)return;if(type==='borrow'&&s.state!=='available'){showToast('이미 대여 중인 칸이에요.');return;}if(type==='return'&&s.borrower!==state.student.name){showToast('내가 대여한 물품만 반납할 수 있어요.');return;}if(!await sendServoAngle(100))return;state.activeAction={type,slotId:id,stage:'moving'};save();render();setTimeout(()=>{if(!state.activeAction||state.activeAction.slotId!==id)return;state.activeAction.stage='ready';save();render();showToast(`${id}칸 · 서보 100° 열기 신호 완료`);},1800);}
-async function finishAction(type){const a=state.activeAction;if(!a||a.type!==type)return;if(!await sendServoAngle(20))return;a.stage='verifying';save();render();setTimeout(()=>{const s=slot(a.slotId);if(!s){state.activeAction=null;render();return;}if(type==='borrow'){s.state='loaned';s.borrower=state.student.name;s.due='오늘 16:30';addActivity(`${s.id}칸 ${s.item} 대여 완료`);}else{s.state='available';s.borrower=null;s.due=null;addActivity(`${s.id}칸 ${s.item} 반납 완료`);}state.activeAction=null;save();render();showToast(type==='borrow'?'시연 대여 기록 저장 · 서보 20°':'시연 반납 처리 · 서보 20°');},900);}
+async function startAction(type,id){
+ if(state.activeAction){showToast('진행 중인 동작을 먼저 마쳐 주세요.');return;}
+ const s=slot(id);
+ if(!s)return;
+ if(type==='borrow'&&s.state!=='available'){showToast('이미 대여 중인 칸이에요.');return;}
+ if(type==='return'&&s.borrower!==state.student.name){showToast('내가 대여한 물품만 반납할 수 있어요.');return;}
+ const angle=slotTargetAngle(id);
+ const previousAngle=state.currentAngle;
+ if(!await sendServoAngle(angle))return;
+ state.activeAction={type,slotId:id,angle,previousAngle,stage:'moving'};
+ save();
+ render();
+ setTimeout(()=>{
+  if(!state.activeAction||state.activeAction.slotId!==id)return;
+  state.activeAction.stage='ready';
+  save();
+  render();
+  showToast(s.id+'칸 · 서보 '+angle+'° 위치 선택 완료');
+ },1800);
+}
+async function finishAction(type){
+ const a=state.activeAction;
+ if(!a||a.type!==type)return;
+ a.stage='verifying';
+ save();
+ render();
+ setTimeout(()=>{
+  const current=slot(a.slotId);
+  if(!current){state.activeAction=null;render();return;}
+  if(type==='borrow'){
+   current.state='loaned';current.borrower=state.student.name;current.due='오늘 16:30';
+   addActivity(current.id+'칸 '+current.item+' 대여 완료');
+  }else{
+   current.state='available';current.borrower=null;current.due=null;
+   addActivity(current.id+'칸 '+current.item+' 반납 완료');
+  }
+  const selectedAngle=a.angle;
+  state.activeAction=null;
+  save();
+  render();
+  showToast((type==='borrow'?'대여 기록 저장':'반납 기록 저장')+' · 서보 '+selectedAngle+'° 유지');
+ },900);
+}
 function openModal(html){const wrap=document.createElement('div');wrap.className='modal-backdrop';wrap.id='modal-backdrop';wrap.innerHTML=`<div class="modal" role="dialog" aria-modal="true">${html}</div>`;document.body.appendChild(wrap);wrap.addEventListener('click',e=>{if(e.target===wrap)wrap.remove();});}
 document.addEventListener('submit',e=>{if(e.target.id==='device-connect-form'){e.preventDefault();connectDevice();return;}if(e.target.id==='login-form'){e.preventDefault();const name=new FormData(e.target).get('name').trim();if(!name)return;state.student={name};state.currentView='dashboard';addActivity('시연 계정 로그인',name);save();render();showToast(`${name}님, 환영합니다.`);}});
 document.addEventListener('click',e=>{
@@ -179,13 +228,13 @@ document.addEventListener('click',e=>{
  if(action==='logout'){state.student=null;state.currentView='dashboard';state.activeAction=null;save();render();return;}
  if(action==='borrow'||action==='return'){
   const s=slot(id);const type=action;
-  openModal(`<h2>${type==='borrow'?'물품 대여 요청':'물품 반납 요청'}</h2><p>${id}칸 · ${esc(s.item)} · ${esc(s.category)}</p><div class="action-step"><div class="device-mini">${icons.cpu}</div><div><b style="font-size:12px">서보 100° 열기 명령 전송</b><small style="display:block;color:var(--muted);font-size:10px">서보만 실제 작동하며 슬롯 회전과 대여 처리는 화면 시연입니다.</small></div></div><div class="modal-actions"><button class="btn btn-secondary" data-action="close-modal">취소</button><button class="btn btn-primary" data-action="begin-${type}" data-slot="${id}">기기에 요청 보내기 ${icons.arrow}</button></div>`);return;
+  openModal(`<h2>${type==='borrow'?'물품 대여 요청':'물품 반납 요청'}</h2><p>${id}칸 · ${esc(s.item)} · ${esc(s.category)}</p><div class="action-step"><div class="device-mini">${icons.cpu}</div><div><b style="font-size:12px">선택 위치 ${slotTargetAngle(id)}°로 이동</b><small style="display:block;color:var(--muted);font-size:10px">서보만 실제 작동하며 슬롯 회전과 대여 처리는 화면 시연입니다.</small></div></div><div class="modal-actions"><button class="btn btn-secondary" data-action="close-modal">취소</button><button class="btn btn-primary" data-action="begin-${type}" data-slot="${id}">기기에 요청 보내기 ${icons.arrow}</button></div>`);return;
  }
  if(action==='close-modal'){document.getElementById('modal-backdrop')?.remove();return;}
  if(action==='begin-borrow'||action==='begin-return'){document.getElementById('modal-backdrop')?.remove();startAction(action==='begin-borrow'?'borrow':'return',id);return;}
  if(action==='confirm-pickup'){finishAction('borrow');return;}
  if(action==='confirm-return'){finishAction('return');return;}
- if(action==='cancel-action'){sendServoAngle(20).then(()=>{state.activeAction=null;save();render();showToast('동작 취소 · 서보 20° 잠금');});return;}
+ if(action==='cancel-action'){const previous=state.activeAction?.previousAngle??20;sendServoAngle(previous).then(ok=>{if(!ok)return;state.activeAction=null;save();render();showToast('동작 취소 · 이전 각도 '+previous+'° 복귀');});return;}
  if(action==='servo-angle'){sendServoAngle(Number(btn.dataset.angle)).then(ok=>{if(ok){render();showToast(state.deviceConnected?`실제 서보에 ${btn.dataset.angle}° 명령 전송`:`시연 모드 · ${btn.dataset.angle}°`);}});return;}
  if(action==='disconnect-device'){state.deviceConnected=false;state.deviceStatus='disconnected';state.deviceError='';save();render();showToast('웹 제어 연결을 해제했어요.');return;}
  if(action==='clear-history'){state.activity=[];save();render();showToast('활동 기록을 지웠어요.');return;}
@@ -196,14 +245,14 @@ function enhanceUI(){
  const connected=state.deviceConnected;
  const busy=state.deviceStatus==='connecting'||state.deviceStatus==='sending';
  const support=document.querySelector('.support-card p');
- if(support)support.textContent='D6 서보는 실제 제어 · A/B/C 회전판은 화면 시연';
+ if(support)support.textContent='A 20° · B 0° · C 100° 서보 위치';
  const heroTag=document.querySelector('.hero-tag');
  if(heroTag)heroTag.textContent=connected?'MOAHAM · LIVE SERVO CONTROL':'MOAHAM · DEVICE DEMO';
  const heroText=document.querySelector('.hero-copy>p');
  if(heroText&&!state.activeAction){
   heroText.textContent=connected
-   ?'UNO R4 WiFi에 연결됨 · D6 서보를 20° 잠금 / 100° 열기로 조종합니다. 슬롯 회전판은 화면 시연입니다.'
-   :'기기 상태에서 UNO R4 WiFi를 연결하면 웹에서 D6 서보를 조종할 수 있습니다. 슬롯 회전판은 화면 시연입니다.';
+   ?'UNO R4 WiFi에 연결됨 · D6 서보를 품목별 각도로 조종합니다: 자 세트 20°, 조도 센서 0°, 보드마카 100°.'
+   :'기기 상태에서 연결하면 A/B/C 품목 선택에 따라 D6 서보를 20°/0°/100°로 이동합니다. 슬롯 회전판은 화면 시연입니다.';
  }
  const deviceCard=document.querySelector('.device-card');
  if(deviceCard){
@@ -216,13 +265,16 @@ function enhanceUI(){
    controls=document.createElement('div');
    controls.id='dashboard-servo-controls';
    controls.className='dashboard-servo-controls';
-   const lock=document.createElement('button');
-   lock.type='button';lock.className='btn btn-secondary';
-   lock.dataset.action='servo-angle';lock.dataset.angle='20';lock.textContent='20° 잠금';
-   const open=document.createElement('button');
-   open.type='button';open.className='btn btn-soft';
-   open.dataset.action='servo-angle';open.dataset.angle='100';open.textContent='100° 열기';
-   controls.append(lock,open);
+   const ruler=document.createElement('button');
+   ruler.type='button';ruler.className='btn btn-secondary';
+   ruler.dataset.action='servo-angle';ruler.dataset.angle='20';ruler.textContent='A 자 · 20°';
+   const sensor=document.createElement('button');
+   sensor.type='button';sensor.className='btn btn-secondary';
+   sensor.dataset.action='servo-angle';sensor.dataset.angle='0';sensor.textContent='B 조도 · 0°';
+   const marker=document.createElement('button');
+   marker.type='button';marker.className='btn btn-soft';
+   marker.dataset.action='servo-angle';marker.dataset.angle='100';marker.textContent='C 마카 · 100°';
+   controls.append(ruler,sensor,marker);
    deviceCard.appendChild(controls);
    const setup=document.createElement('button');
    setup.type='button';setup.className='text-btn device-settings-link';
@@ -234,6 +286,10 @@ function enhanceUI(){
    button.setAttribute('aria-label',button.dataset.angle+'도 서보 명령');
   });
  }
+ const deviceIntro=state.currentView==='device'?document.querySelector('.welcome-row p'):null;
+ if(deviceIntro)deviceIntro.textContent='A 그래프용 자 20° · B 조도 센서 0° · C 보드마카 100°';
+ const pageDesc=document.querySelector('.device-layout .page-desc');
+ if(pageDesc)pageDesc.textContent='A 그래프용 자 20° · B 조도 센서 0° · C 보드마카 100°로 D6 서보 위치를 선택합니다.';
  const statusSmall=document.querySelector('.setting-row small');
  if(statusSmall){
   statusSmall.textContent=connected
@@ -253,7 +309,7 @@ function enhanceUI(){
   if(!state.deviceUrl)button.title='기기 연결 전에는 화면 시연만 바뀝니다.';
  });
  const notice=document.querySelector('.device-layout .notice');
- if(notice)notice.textContent='실제로 움직이는 부품은 D6에 연결된 서보입니다. A/B/C 회전판 애니메이션과 대여 기록은 화면 시연이며, 센서와 보관함 구동부는 연결되어 있지 않습니다.';
+ if(notice)notice.textContent='실제로 움직이는 부품은 D6 서보입니다. A/B/C 회전판 애니메이션과 대여 기록은 화면 시연입니다. 0°는 서보 끝 범위이므로 처음에는 연결 고리가 기구물에 걸리지 않는지 확인하세요.';
  const formButton=document.querySelector('#device-connect-form button[type="submit"]');
  if(formButton){formButton.disabled=busy;formButton.textContent=busy?'연결 확인 중…':'연결 확인';}
  const settingRow=document.querySelector('.device-layout .setting-row');
