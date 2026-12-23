@@ -8,7 +8,7 @@
 @media(max-width:620px){.connect-input-row{flex-direction:column}.connect-input-row .btn{width:100%}}
 
 /* Live device controls */
-.dashboard-servo-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:15px}
+.dashboard-servo-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:15px}
 .dashboard-servo-controls .btn{padding:9px 8px;font-size:11px}
 .device-settings-link{margin-top:11px}
 .connection-badge{white-space:nowrap}
@@ -19,7 +19,7 @@
 .device-card .connect-state.is-offline{color:#a96d38}
 .setting-row{align-items:center;flex-wrap:wrap}
 .btn:focus-visible,.nav-item:focus-visible,.section-link:focus-visible{outline:3px solid #7ad2c0;outline-offset:2px}
-@media(max-width:620px){.dashboard-servo-controls .btn{font-size:12px;padding:11px 8px}}
+@media(max-width:620px){.dashboard-servo-controls{grid-template-columns:1fr 1fr}.dashboard-servo-controls .btn{font-size:12px;padding:11px 8px}.dashboard-servo-controls .btn:last-child{grid-column:1/-1}}
 
 /* Keep inline action icons sized and styled like icons */
 .btn svg,.section-link svg,.text-btn svg{width:16px;height:16px;min-width:16px;display:inline-block;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:1.8}
