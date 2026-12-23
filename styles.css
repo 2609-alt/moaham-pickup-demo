@@ -6,3 +6,17 @@
 @media(max-width:620px){.main{padding:17px 14px 35px}.topbar{margin-bottom:17px}.date-chip{display:none}.welcome-row{align-items:flex-start;flex-direction:column}.welcome-actions{width:100%}.welcome-actions .btn{flex:1}.hero-card{padding:20px;min-height:430px}.hero-visual{width:270px;height:245px;right:calc(50% - 135px);top:auto;bottom:0;opacity:.92}.wheel-wrap{width:218px;height:218px}.hero-copy{max-width:100%}.device-side{grid-template-columns:1fr}.metrics{gap:7px}.metric-card{padding:11px}.metric-value{font-size:18px}.slots-grid{grid-template-columns:1fr}.slot-card{padding:15px}.lower-grid{grid-template-columns:1fr}.panel{padding:16px}.nav-item{padding:9px}.nav-item svg{width:18px}.sidebar{gap:10px}.brand-name{font-size:17px}.brand-mark{width:34px;height:34px}.device-layout{grid-template-columns:1fr}.login-page{grid-template-columns:1fr}.login-visual{min-height:260px;padding:28px}.login-visual h1{font-size:32px}.login-visual p{font-size:12px}.login-orbit{width:180px;height:180px;right:0;bottom:-30px;opacity:.45}.login-form-side{padding:28px 22px}.login-form{max-width:430px;width:100%}.welcome-row h1{font-size:27px}}
 .connect-form{margin:14px 0 3px}.connect-input-row{display:flex;gap:8px}.connect-input-row .field{min-width:0;flex:1}.connect-input-row .btn{white-space:nowrap;padding:10px 13px}.servo-test{border:1px solid #e5ecea;border-radius:16px;padding:14px;margin-top:14px;background:#fbfdfc}.servo-test-head{display:flex;justify-content:space-between;align-items:center}.servo-test-head b{display:block;font-size:12px}.servo-test-head small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.servo-test-head strong{font:800 23px 'Manrope',sans-serif;color:var(--teal-dark)}.servo-buttons{display:flex;gap:8px;margin-top:12px}.servo-buttons .btn{flex:1;font-size:11px;padding:10px 8px}
 @media(max-width:620px){.connect-input-row{flex-direction:column}.connect-input-row .btn{width:100%}}
+
+/* Live device controls */
+.dashboard-servo-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:15px}
+.dashboard-servo-controls .btn{padding:9px 8px;font-size:11px}
+.device-settings-link{margin-top:11px}
+.connection-badge{white-space:nowrap}
+.connection-badge.is-online{background:#e7f5ed;color:#287b4c}
+.connection-badge.is-offline{background:#fff3e9;color:#a96d38}
+.disconnect-device-button{align-self:center;white-space:nowrap;padding:8px 10px;font-size:10px}
+.device-card .connect-state.is-online{color:#287b4c}
+.device-card .connect-state.is-offline{color:#a96d38}
+.setting-row{align-items:center;flex-wrap:wrap}
+.btn:focus-visible,.nav-item:focus-visible,.section-link:focus-visible{outline:3px solid #7ad2c0;outline-offset:2px}
+@media(max-width:620px){.dashboard-servo-controls .btn{font-size:12px;padding:11px 8px}}
