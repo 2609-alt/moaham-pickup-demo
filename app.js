@@ -7,14 +7,14 @@ const initialState = {
     { id: 'C', item: '보드마카 4색 세트', category: '교실 공용 물품', state: 'available', borrower: null, due: null }
   ],
   activity: [
-    { text: 'A 그래프용 자 20° · B 조도 센서 0° · C 보드마카 100°', time: '품목별 서보 위치' },
+    { text: 'A 그래프용 자 60° · B 조도 센서 0° · C 보드마카 140°', time: '품목별 서보 위치' },
     { text: '장치 연결 확인 완료', time: '오늘 09:10 · 시연 장치' }
   ],
   activeAction: null,
   currentView: 'dashboard',
   deviceUrl: '',
   deviceConnected: false,
-  currentAngle: 20
+  currentAngle: 60
 };
 let state = readState();
 state.deviceStatus = 'disconnected';
@@ -24,7 +24,7 @@ let toastTimer;
 function readState(){
  try{
   const stored=JSON.parse(localStorage.getItem(STORE_KEY));
-  const result=stored?{...structuredClone(initialState),...stored,activeAction:null,currentView:'dashboard',deviceConnected:false,currentAngle:stored.currentAngle??20}:structuredClone(initialState);
+  const result=stored?{...structuredClone(initialState),...stored,activeAction:null,currentView:'dashboard',deviceConnected:false,currentAngle:stored.currentAngle===20?60:stored.currentAngle??60}:structuredClone(initialState);
   if(Array.isArray(result.slots)){
    const demoBorrow=result.slots.find(s=>s.id==='B'&&s.borrower==='학생 B');
    if(demoBorrow){demoBorrow.state='available';demoBorrow.borrower=null;demoBorrow.due=null;}
@@ -64,7 +64,7 @@ function activities(){return state.activity.slice(0,5).map(a=>`<div class="activ
 function welcome(){return `<div class="welcome-row"><div><div class="eyebrow">YOUR CLASSROOM, READY</div><h1>안녕하세요, ${esc(state.student.name)}님 👋</h1><p>필요한 공용 물품을 선택하고 바로 대여해 보세요.</p></div><div class="welcome-actions"><button class="btn btn-secondary" data-view="activity">${icons.clock} 기록 보기</button><button class="btn btn-primary" data-action="scroll-slots">물품 둘러보기 ${icons.arrow}</button></div></div>`;}
 function dashboard(){
  const available=state.slots.filter(s=>s.state==='available').length; const mine=state.slots.filter(s=>s.borrower===state.student.name).length;
- return `${welcome()}<div class="hero-grid"><section class="hero-card"><div class="hero-copy"><div class="hero-tag"><i class="live-dot"></i> SMART PICKUP STATION · DEMO</div><h2>${state.activeAction?activeHeadline():`웹 버튼으로<br>서보를 움직여요.`}</h2><p>${state.activeAction?activeDescription():'서보는 D6에서 20° 잠금 / 100° 열기 신호를 받습니다. A·B·C 회전판은 현재 화면에서만 움직이는 시연입니다.'}</p>${state.activeAction?activeActionButton():`<button class="btn hero-cta" data-action="scroll-slots">대여 가능한 물품 보기 ${icons.arrow}</button>`}</div><div class="hero-visual"><div class="wheel-wrap"><div class="wheel-notch"></div>${wheelSvg()}<div class="wheel-center"></div></div></div></section><div class="device-side"><section class="device-card"><div class="device-head"><b>스테이션 연결</b><div class="device-mini">${icons.wifi}</div></div><div class="connect-state"><i class="live-dot"></i> ${state.deviceConnected?'UNO R4 WiFi 연결됨':'시연 모드'}</div><p>${state.deviceConnected?`실제 서보 · 현재 ${state.currentAngle}°`:state.deviceUrl?'연결 주소 저장됨 · 연결 테스트 필요':'브라우저에서만 동작 중'}</p><div class="device-meta"><div><small>기기</small><b>MOAHAM-01</b></div><div><small>출력</small><b>D6 Servo</b></div></div></section><div class="metrics"><div class="metric-card"><div class="metric-label">대여 가능</div><div class="metric-value">${available}<span> / 3칸</span></div></div><div class="metric-card"><div class="metric-label">내 대여</div><div class="metric-value">${mine}<span>개</span></div></div></div></div></div><div id="slots-area"><div class="section-head"><div><h2>픽업 스테이션 <span class="sub">필요한 칸을 선택하세요</span></h2></div><button class="section-link" data-view="device">기기 안내 보기 ${icons.arrow}</button></div><div class="slots-grid">${state.slots.map(slotCard).join('')}</div></div><div class="lower-grid"><section class="panel"><div class="panel-head"><h2>내가 대여 중인 물품</h2><span>${mine}개</span></div>${myLoans()}</section><section class="panel"><div class="panel-head"><h2>최근 활동</h2><button class="section-link" data-view="activity">전체 보기</button></div>${activities()}</section></div>`;
+ return `${welcome()}<div class="hero-grid"><section class="hero-card"><div class="hero-copy"><div class="hero-tag"><i class="live-dot"></i> SMART PICKUP STATION · DEMO</div><h2>${state.activeAction?activeHeadline():`웹 버튼으로<br>서보를 움직여요.`}</h2><p>${state.activeAction?activeDescription():'D6 서보는 A 그래프용 자 60° · B 조도 센서 0° · C 보드마카 140°로 이동합니다. A/B/C 회전판은 화면 시연입니다.'}</p>${state.activeAction?activeActionButton():`<button class="btn hero-cta" data-action="scroll-slots">대여 가능한 물품 보기 ${icons.arrow}</button>`}</div><div class="hero-visual"><div class="wheel-wrap"><div class="wheel-notch"></div>${wheelSvg()}<div class="wheel-center"></div></div></div></section><div class="device-side"><section class="device-card"><div class="device-head"><b>스테이션 연결</b><div class="device-mini">${icons.wifi}</div></div><div class="connect-state"><i class="live-dot"></i> ${state.deviceConnected?'UNO R4 WiFi 연결됨':'시연 모드'}</div><p>${state.deviceConnected?`실제 서보 · 현재 ${state.currentAngle}°`:state.deviceUrl?'연결 주소 저장됨 · 연결 테스트 필요':'브라우저에서만 동작 중'}</p><div class="device-meta"><div><small>기기</small><b>MOAHAM-01</b></div><div><small>출력</small><b>D6 Servo</b></div></div></section><div class="metrics"><div class="metric-card"><div class="metric-label">대여 가능</div><div class="metric-value">${available}<span> / 3칸</span></div></div><div class="metric-card"><div class="metric-label">내 대여</div><div class="metric-value">${mine}<span>개</span></div></div></div></div></div><div id="slots-area"><div class="section-head"><div><h2>픽업 스테이션 <span class="sub">필요한 칸을 선택하세요</span></h2></div><button class="section-link" data-view="device">기기 안내 보기 ${icons.arrow}</button></div><div class="slots-grid">${state.slots.map(slotCard).join('')}</div></div><div class="lower-grid"><section class="panel"><div class="panel-head"><h2>내가 대여 중인 물품</h2><span>${mine}개</span></div>${myLoans()}</section><section class="panel"><div class="panel-head"><h2>최근 활동</h2><button class="section-link" data-view="activity">전체 보기</button></div>${activities()}</section></div>`;
 }
 function activeHeadline(){
  const a=state.activeAction,s=slot(a.slotId);
@@ -85,10 +85,10 @@ function activeActionButton(){const a=state.activeAction;if(a.stage==='moving')r
 function loansPage(){return `<div class="welcome-row"><div><div class="eyebrow">MY CHECKOUTS</div><h1>내 대여</h1><p>현재 내가 대여 중인 공용 물품을 확인하고 반납할 수 있어요.</p></div></div><section class="page-card"><div class="panel-head"><h2>대여 목록</h2><span>브라우저 시연 데이터</span></div>${myLoans()}</section><div class="notice">대여 현황은 현재 브라우저에 저장되는 시연 데이터입니다. 실제 학교 계정 및 공용 서버와는 연결되어 있지 않습니다.</div>`;}
 function activityPage(){return `<div class="welcome-row"><div><div class="eyebrow">ACTIVITY LOG</div><h1>활동 기록</h1><p>대여와 반납 동작의 최근 기록입니다.</p></div><button class="btn btn-secondary" data-action="clear-history">기록 지우기</button></div><section class="page-card"><div class="table-wrap"><table class="data-table"><thead><tr><th>내용</th><th>사용자</th><th>시각</th><th>상태</th></tr></thead><tbody>${state.activity.map(a=>`<tr><td>${esc(a.text)}</td><td>${esc(a.actor||'기기')}</td><td>${esc(a.time)}</td><td><span class="status available">완료</span></td></tr>`).join('')||'<tr><td colspan="4">기록이 없습니다.</td></tr>'}</tbody></table></div></section>`;}
 function wheelBlock(){return `<div class="device-illustration"><div class="wheel-wrap"><div class="wheel-notch"></div>${wheelSvg()}<div class="wheel-center"></div></div></div>`;}
-function devicePage(){const linkState=state.deviceConnected?'UNO R4 WiFi 연결됨':state.deviceUrl?'주소 저장됨 · 미연결':'시연 모드';return `<div class="welcome-row"><div><div class="eyebrow">DEVICE CONTROL</div><h1>서보 제어</h1><p>A 그래프용 자 20° · B 조도 센서 0° · C 보드마카 100°</p></div></div><section class="page-card"><div class="device-layout">${wheelBlock()}<div><div class="eyebrow">MOAHAM-01</div><h2 class="page-title" style="font-size:21px;margin-top:7px">UNO R4 WiFi 연결</h2><p class="page-desc">보드 코드 업로드 후 시리얼 모니터의 IP 주소를 입력하세요. 컴퓨터와 UNO R4 WiFi는 같은 Wi-Fi에 연결돼 있어야 합니다.</p><form id="device-connect-form" class="connect-form"><label class="field-label" for="device-url">기기 주소</label><div class="connect-input-row"><input class="field" id="device-url" name="url" placeholder="http://192.168.0.42" value="${esc(state.deviceUrl)}"><button class="btn btn-primary" type="submit">연결 확인</button></div></form><div class="setting-row"><div><b>상태</b><small>${state.deviceConnected?'선택한 물품의 서보 명령을 실제 보드로 전송합니다.':'연결 주소를 입력하고 확인하세요.'}</small></div><span class="pill-muted">${linkState}</span></div><div class="servo-test"><div class="servo-test-head"><div><b>물품별 서보 위치</b><small>대여할 때 해당 칸의 각도를 보냅니다.</small></div><strong>${state.currentAngle}°</strong></div><div class="servo-buttons"><button class="btn btn-secondary" data-action="servo-angle" data-angle="20">A 그래프용 자 · 20°</button><button class="btn btn-secondary" data-action="servo-angle" data-angle="0">B 조도 센서 · 0°</button><button class="btn btn-soft" data-action="servo-angle" data-angle="100">C 보드마카 · 100°</button></div></div><div class="notice">UNO R4 WiFi의 D6 서보가 선택한 각도로 움직입니다. 0°는 서보의 기계적 끝에 닿을 수 있으니 링크가 걸리지 않는지 먼저 확인하세요. A/B/C 회전판, 센서와 대여 기록은 화면 시연입니다.</div></div></div></section><div class="section-head"><h2>슬롯 위치 · 화면 시연</h2></div><div class="slots-grid">${state.slots.map(s=>`<article class="slot-card"><div class="slot-top"><div class="slot-letter">${s.id}</div><span class="status ${s.state==='available'?'available':'loaned'}">${s.state==='available'?'비어 있음':'대여 중'}</span></div><h3>${esc(s.item)}</h3><p>${esc(s.category)}</p></article>`).join('')}</div>`;}
+function devicePage(){const linkState=state.deviceConnected?'UNO R4 WiFi 연결됨':state.deviceUrl?'주소 저장됨 · 미연결':'시연 모드';return `<div class="welcome-row"><div><div class="eyebrow">DEVICE CONTROL</div><h1>서보 제어</h1><p>A 그래프용 자 60° · B 조도 센서 0° · C 보드마카 140°</p></div></div><section class="page-card"><div class="device-layout">${wheelBlock()}<div><div class="eyebrow">MOAHAM-01</div><h2 class="page-title" style="font-size:21px;margin-top:7px">UNO R4 WiFi 연결</h2><p class="page-desc">보드 코드 업로드 후 시리얼 모니터의 IP 주소를 입력하세요. 컴퓨터와 UNO R4 WiFi는 같은 Wi-Fi에 연결돼 있어야 합니다.</p><form id="device-connect-form" class="connect-form"><label class="field-label" for="device-url">기기 주소</label><div class="connect-input-row"><input class="field" id="device-url" name="url" placeholder="http://192.168.0.42" value="${esc(state.deviceUrl)}"><button class="btn btn-primary" type="submit">연결 확인</button></div></form><div class="setting-row"><div><b>상태</b><small>${state.deviceConnected?'선택한 물품의 서보 명령을 실제 보드로 전송합니다.':'연결 주소를 입력하고 확인하세요.'}</small></div><span class="pill-muted">${linkState}</span></div><div class="servo-test"><div class="servo-test-head"><div><b>물품별 서보 위치</b><small>대여할 때 해당 칸의 각도를 보냅니다.</small></div><strong>${state.currentAngle}°</strong></div><div class="servo-buttons"><button class="btn btn-secondary" data-action="servo-angle" data-angle="60">A 그래프용 자 · 60°</button><button class="btn btn-secondary" data-action="servo-angle" data-angle="0">B 조도 센서 · 0°</button><button class="btn btn-soft" data-action="servo-angle" data-angle="140">C 보드마카 · 140°</button></div></div><div class="notice">UNO R4 WiFi의 D6 서보가 선택한 각도로 움직입니다. 0°와 140°는 링크 구조에 따라 기계적 끝에 닿을 수 있으니 걸림이 없는지 확인하세요. A/B/C 회전판, 센서와 대여 기록은 화면 시연입니다.</div></div></div></section><div class="section-head"><h2>슬롯 위치 · 화면 시연</h2></div><div class="slots-grid">${state.slots.map(s=>`<article class="slot-card"><div class="slot-top"><div class="slot-letter">${s.id}</div><span class="status ${s.state==='available'?'available':'loaned'}">${s.state==='available'?'비어 있음':'대여 중'}</span></div><h3>${esc(s.item)}</h3><p>${esc(s.category)}</p></article>`).join('')}</div>`;}
 
 function slot(id){return state.slots.find(s=>s.id===id);}
-function slotTargetAngle(id){return ({A:20,B:0,C:100})[id]??20;}
+function slotTargetAngle(id){return ({A:60,B:0,C:140})[id]??60;}
 function render(){if(!state.student){renderLogin();return;}const pages={dashboard,loans:loansPage,activity:activityPage,device:devicePage};document.getElementById('app').innerHTML=`<div class="app-shell">${sidebar()}<main class="main">${topbar()}${(pages[state.currentView]||dashboard)()}</main></div>`;if(state.activeAction?.stage==='moving'){document.querySelectorAll('.wheel').forEach(w=>w.classList.add('spin-wheel'));}enhanceUI();}
 function showToast(message){const el=document.getElementById('toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600);}
 function addActivity(text,actor=state.student?.name||'기기'){state.activity.unshift({text,actor,time:`오늘 ${formatNow()}`});state.activity=state.activity.slice(0,30);}
@@ -245,14 +245,14 @@ function enhanceUI(){
  const connected=state.deviceConnected;
  const busy=state.deviceStatus==='connecting'||state.deviceStatus==='sending';
  const support=document.querySelector('.support-card p');
- if(support)support.textContent='A 20° · B 0° · C 100° 서보 위치';
+ if(support)support.textContent='A 60° · B 0° · C 140° 서보 위치';
  const heroTag=document.querySelector('.hero-tag');
  if(heroTag)heroTag.textContent=connected?'MOAHAM · LIVE SERVO CONTROL':'MOAHAM · DEVICE DEMO';
  const heroText=document.querySelector('.hero-copy>p');
  if(heroText&&!state.activeAction){
   heroText.textContent=connected
-   ?'UNO R4 WiFi에 연결됨 · D6 서보를 품목별 각도로 조종합니다: 자 세트 20°, 조도 센서 0°, 보드마카 100°.'
-   :'기기 상태에서 연결하면 A/B/C 품목 선택에 따라 D6 서보를 20°/0°/100°로 이동합니다. 슬롯 회전판은 화면 시연입니다.';
+   ?'UNO R4 WiFi에 연결됨 · D6 서보를 품목별 각도로 조종합니다: 자 세트 60°, 조도 센서 0°, 보드마카 140°.'
+   :'기기 상태에서 연결하면 A/B/C 품목 선택에 따라 D6 서보를 60°/0°/140°로 이동합니다. 슬롯 회전판은 화면 시연입니다.';
  }
  const deviceCard=document.querySelector('.device-card');
  if(deviceCard){
@@ -267,13 +267,13 @@ function enhanceUI(){
    controls.className='dashboard-servo-controls';
    const ruler=document.createElement('button');
    ruler.type='button';ruler.className='btn btn-secondary';
-   ruler.dataset.action='servo-angle';ruler.dataset.angle='20';ruler.textContent='A 자 · 20°';
+   ruler.dataset.action='servo-angle';ruler.dataset.angle='60';ruler.textContent='A 자 · 60°';
    const sensor=document.createElement('button');
    sensor.type='button';sensor.className='btn btn-secondary';
    sensor.dataset.action='servo-angle';sensor.dataset.angle='0';sensor.textContent='B 조도 · 0°';
    const marker=document.createElement('button');
    marker.type='button';marker.className='btn btn-soft';
-   marker.dataset.action='servo-angle';marker.dataset.angle='100';marker.textContent='C 마카 · 100°';
+   marker.dataset.action='servo-angle';marker.dataset.angle='140';marker.textContent='C 마카 · 140°';
    controls.append(ruler,sensor,marker);
    deviceCard.appendChild(controls);
    const setup=document.createElement('button');
@@ -287,9 +287,9 @@ function enhanceUI(){
   });
  }
  const deviceIntro=state.currentView==='device'?document.querySelector('.welcome-row p'):null;
- if(deviceIntro)deviceIntro.textContent='A 그래프용 자 20° · B 조도 센서 0° · C 보드마카 100°';
+ if(deviceIntro)deviceIntro.textContent='A 그래프용 자 60° · B 조도 센서 0° · C 보드마카 140°';
  const pageDesc=document.querySelector('.device-layout .page-desc');
- if(pageDesc)pageDesc.textContent='A 그래프용 자 20° · B 조도 센서 0° · C 보드마카 100°로 D6 서보 위치를 선택합니다.';
+ if(pageDesc)pageDesc.textContent='A 그래프용 자 60° · B 조도 센서 0° · C 보드마카 140°로 D6 서보 위치를 선택합니다.';
  const statusSmall=document.querySelector('.setting-row small');
  if(statusSmall){
   statusSmall.textContent=connected
