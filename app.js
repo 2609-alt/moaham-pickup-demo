@@ -85,7 +85,7 @@ function activeActionButton(){const a=state.activeAction;if(a.stage==='moving')r
 function loansPage(){return `<div class="welcome-row"><div><div class="eyebrow">MY CHECKOUTS</div><h1>내 대여</h1><p>현재 내가 대여 중인 공용 물품을 확인하고 반납할 수 있어요.</p></div></div><section class="page-card"><div class="panel-head"><h2>대여 목록</h2><span>브라우저 시연 데이터</span></div>${myLoans()}</section><div class="notice">대여 현황은 현재 브라우저에 저장되는 시연 데이터입니다. 실제 학교 계정 및 공용 서버와는 연결되어 있지 않습니다.</div>`;}
 function activityPage(){return `<div class="welcome-row"><div><div class="eyebrow">ACTIVITY LOG</div><h1>활동 기록</h1><p>대여와 반납 동작의 최근 기록입니다.</p></div><button class="btn btn-secondary" data-action="clear-history">기록 지우기</button></div><section class="page-card"><div class="table-wrap"><table class="data-table"><thead><tr><th>내용</th><th>사용자</th><th>시각</th><th>상태</th></tr></thead><tbody>${state.activity.map(a=>`<tr><td>${esc(a.text)}</td><td>${esc(a.actor||'기기')}</td><td>${esc(a.time)}</td><td><span class="status available">완료</span></td></tr>`).join('')||'<tr><td colspan="4">기록이 없습니다.</td></tr>'}</tbody></table></div></section>`;}
 function wheelBlock(){return `<div class="device-illustration"><div class="wheel-wrap"><div class="wheel-notch"></div>${wheelSvg()}<div class="wheel-center"></div></div></div>`;}
-function devicePage(){const linkState=state.deviceConnected?'UNO R4 WiFi 연결됨':state.deviceUrl?'주소 저장됨 · 미연결':'시연 모드';return `<div class="welcome-row"><div><div class="eyebrow">DEVICE CONTROL</div><h1>서보 제어</h1><p>A 그래프용 자 60° · B 조도 센서 0° · C 보드마카 140°</p></div></div><section class="page-card"><div class="device-layout">${wheelBlock()}<div><div class="eyebrow">MOAHAM-01</div><h2 class="page-title" style="font-size:21px;margin-top:7px">UNO R4 WiFi 연결</h2><p class="page-desc">보드 코드 업로드 후 시리얼 모니터의 IP 주소를 입력하세요. 컴퓨터와 UNO R4 WiFi는 같은 Wi-Fi에 연결돼 있어야 합니다.</p><form id="device-connect-form" class="connect-form"><label class="field-label" for="device-url">기기 주소</label><div class="connect-input-row"><input class="field" id="device-url" name="url" placeholder="http://192.168.0.42" value="${esc(state.deviceUrl)}"><button class="btn btn-primary" type="submit">연결 확인</button></div></form><div class="setting-row"><div><b>상태</b><small>${state.deviceConnected?'선택한 물품의 서보 명령을 실제 보드로 전송합니다.':'연결 주소를 입력하고 확인하세요.'}</small></div><span class="pill-muted">${linkState}</span></div><div class="servo-test"><div class="servo-test-head"><div><b>물품별 서보 위치</b><small>대여할 때 해당 칸의 각도를 보냅니다.</small></div><strong>${state.currentAngle}°</strong></div><div class="servo-buttons"><button class="btn btn-secondary" data-action="servo-angle" data-angle="60">A 그래프용 자 · 60°</button><button class="btn btn-secondary" data-action="servo-angle" data-angle="0">B 조도 센서 · 0°</button><button class="btn btn-soft" data-action="servo-angle" data-angle="140">C 보드마카 · 140°</button></div></div><div class="notice">UNO R4 WiFi의 D6 서보가 선택한 각도로 움직입니다. 0°와 140°는 링크 구조에 따라 기계적 끝에 닿을 수 있으니 걸림이 없는지 확인하세요. A/B/C 회전판, 센서와 대여 기록은 화면 시연입니다.</div></div></div></section><div class="section-head"><h2>슬롯 위치 · 화면 시연</h2></div><div class="slots-grid">${state.slots.map(s=>`<article class="slot-card"><div class="slot-top"><div class="slot-letter">${s.id}</div><span class="status ${s.state==='available'?'available':'loaned'}">${s.state==='available'?'비어 있음':'대여 중'}</span></div><h3>${esc(s.item)}</h3><p>${esc(s.category)}</p></article>`).join('')}</div>`;}
+function devicePage(){const linkState=state.deviceConnected?'UNO R4 WiFi 연결됨':state.deviceUrl?'주소 저장됨 · 미연결':'시연 모드';return `<div class="welcome-row"><div><div class="eyebrow">DEVICE CONTROL</div><h1>서보 제어</h1><p>A 그래프용 자 60° · B 조도 센서 0° · C 보드마카 140°</p></div></div><section class="page-card"><div class="device-layout">${wheelBlock()}<div><div class="eyebrow">MOAHAM-01</div><h2 class="page-title" style="font-size:21px;margin-top:7px">UNO R4 WiFi 연결</h2><p class="page-desc">보드 IP 주소를 입력한 뒤 연결 확인을 눌러 주세요. 첫 연결은 버튼을 직접 눌러 브라우저의 로컬 네트워크 권한을 요청합니다.</p><form id="device-connect-form" class="connect-form"><label class="field-label" for="device-url">기기 주소</label><div class="connect-input-row"><input class="field" id="device-url" name="url" placeholder="http://192.168.0.42" value="${esc(state.deviceUrl)}"><button class="btn btn-primary" type="submit">연결 확인</button></div></form><div style="margin:10px 0 16px"><a class="btn btn-secondary" href="${esc((state.deviceUrl||initialState.deviceUrl).replace(/\\/+$/,''))}/" target="_blank" rel="noopener">기기 자체 제어 페이지 열기 ↗</a><small style="display:block;color:var(--muted);margin-top:7px">브라우저가 GitHub Pages의 로컬 장치 연결을 차단하면 이 페이지에서 직접 서보를 제어할 수 있어요.</small></div><div class="setting-row"><div><b>상태</b><small>${state.deviceConnected?'선택한 물품의 서보 명령을 실제 보드로 전송합니다.':'연결 주소를 입력하고 확인하세요.'}</small></div><span class="pill-muted">${linkState}</span></div><div class="servo-test"><div class="servo-test-head"><div><b>물품별 서보 위치</b><small>대여할 때 해당 칸의 각도를 보냅니다.</small></div><strong>${state.currentAngle}°</strong></div><div class="servo-buttons"><button class="btn btn-secondary" data-action="servo-angle" data-angle="60">A 그래프용 자 · 60°</button><button class="btn btn-secondary" data-action="servo-angle" data-angle="0">B 조도 센서 · 0°</button><button class="btn btn-soft" data-action="servo-angle" data-angle="140">C 보드마카 · 140°</button></div></div><div class="notice">UNO R4 WiFi의 D6 서보가 선택한 각도로 움직입니다. 0°와 140°는 링크 구조에 따라 기계적 끝에 닿을 수 있으니 걸림이 없는지 확인하세요. A/B/C 회전판, 센서와 대여 기록은 화면 시연입니다.</div></div></div></section><div class="section-head"><h2>슬롯 위치 · 화면 시연</h2></div><div class="slots-grid">${state.slots.map(s=>`<article class="slot-card"><div class="slot-top"><div class="slot-letter">${s.id}</div><span class="status ${s.state==='available'?'available':'loaned'}">${s.state==='available'?'비어 있음':'대여 중'}</span></div><h3>${esc(s.item)}</h3><p>${esc(s.category)}</p></article>`).join('')}</div>`;}
 
 function slot(id){return state.slots.find(s=>s.id===id);}
 function slotTargetAngle(id){return ({A:60,B:0,C:140})[id]??60;}
@@ -96,7 +96,7 @@ function normalizeDeviceUrl(value){let url=value.trim();if(!url)return '';if(!/^
 async function requestDevice(path, timeoutMs=4500){
  const controller=new AbortController();
  const timeout=setTimeout(()=>controller.abort(),timeoutMs);
- try{return await fetch(state.deviceUrl+path,{cache:'no-store',signal:controller.signal});}
+ try{return await fetch(state.deviceUrl+path,{mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal});}
  finally{clearTimeout(timeout);}
 }
 async function connectDevice(options={}){
@@ -132,7 +132,9 @@ async function connectDevice(options={}){
   state.deviceStatus='offline';
   state.deviceError=error.name==='AbortError'
    ?'보드 응답 시간이 초과됐어요. 보드 전원과 같은 Wi-Fi 연결을 확인하세요.'
-   :'보드 응답이 없어요. IP 주소, 같은 Wi-Fi, 브라우저 로컬 네트워크 권한을 확인하세요.';
+   :error.name==='TypeError'
+    ?'브라우저가 GitHub Pages에서 로컬 장치로의 연결을 차단했을 수 있어요. 연결 확인을 다시 누르거나 아래 기기 자체 제어 페이지를 열어 주세요.'
+    :'보드 응답이 없어요. IP 주소와 같은 Wi-Fi 연결을 확인하세요.';
   state.lastDeviceCheck=Date.now();
   save();
   render();
@@ -220,7 +222,7 @@ async function finishAction(type){
  },900);
 }
 function openModal(html){const wrap=document.createElement('div');wrap.className='modal-backdrop';wrap.id='modal-backdrop';wrap.innerHTML=`<div class="modal" role="dialog" aria-modal="true">${html}</div>`;document.body.appendChild(wrap);wrap.addEventListener('click',e=>{if(e.target===wrap)wrap.remove();});}
-document.addEventListener('submit',e=>{if(e.target.id==='device-connect-form'){e.preventDefault();connectDevice();return;}if(e.target.id==='login-form'){e.preventDefault();const name=new FormData(e.target).get('name').trim();if(!name)return;state.student={name};state.currentView='dashboard';addActivity('시연 계정 로그인',name);save();render();showToast(`${name}님, 환영합니다.`);if(state.deviceUrl)connectDevice({silent:true});}});
+document.addEventListener('submit',e=>{if(e.target.id==='device-connect-form'){e.preventDefault();connectDevice();return;}if(e.target.id==='login-form'){e.preventDefault();const name=new FormData(e.target).get('name').trim();if(!name)return;state.student={name};state.currentView='dashboard';addActivity('시연 계정 로그인',name);save();render();showToast(`${name}님, 환영합니다.`);}});
 document.addEventListener('click',e=>{
  const view=e.target.closest('[data-view]');if(view){state.currentView=view.dataset.view;save();render();return;}
  const btn=e.target.closest('[data-action]');if(!btn)return;const action=btn.dataset.action,id=btn.dataset.slot;
@@ -282,7 +284,7 @@ function enhanceUI(){
    deviceCard.appendChild(setup);
   }
   controls.querySelectorAll('[data-action="servo-angle"]').forEach(button=>{
-   button.disabled=!connected||busy;
+   button.disabled=busy;
    button.setAttribute('aria-label',button.dataset.angle+'도 서보 명령');
   });
  }
@@ -305,7 +307,7 @@ function enhanceUI(){
  }
  const deviceButtons=document.querySelectorAll('.servo-test [data-action="servo-angle"]');
  deviceButtons.forEach(button=>{
-  button.disabled=busy||(!!state.deviceUrl&&!connected);
+  button.disabled=busy;
   if(!state.deviceUrl)button.title='기기 연결 전에는 화면 시연만 바뀝니다.';
  });
  const notice=document.querySelector('.device-layout .notice');
@@ -321,4 +323,4 @@ function enhanceUI(){
   settingRow.appendChild(disconnect);
  }
 }
-if(state.student&&state.deviceUrl)connectDevice({silent:true});
+
