@@ -16,6 +16,7 @@ const initialState = {
   deviceConnected: false,
   currentAngle: 60
 };
+function cloneInitialState(){return JSON.parse(JSON.stringify(initialState));}
 let state = readState();
 state.deviceStatus = 'disconnected';
 state.deviceError = '';
@@ -24,13 +25,13 @@ let toastTimer;
 function readState(){
  try{
   const stored=JSON.parse(localStorage.getItem(STORE_KEY));
-  const result=stored?{...structuredClone(initialState),...stored,activeAction:null,currentView:'dashboard',deviceConnected:false,deviceUrl:stored.deviceUrl||initialState.deviceUrl,currentAngle:stored.currentAngle===20?60:stored.currentAngle??60}:structuredClone(initialState);
+  const result=stored?{...cloneInitialState(),...stored,activeAction:null,currentView:'dashboard',deviceConnected:false,deviceUrl:stored.deviceUrl||initialState.deviceUrl,currentAngle:stored.currentAngle===20?60:stored.currentAngle??60}:cloneInitialState();
   if(Array.isArray(result.slots)){
    const demoBorrow=result.slots.find(s=>s.id==='B'&&s.borrower==='학생 B');
    if(demoBorrow){demoBorrow.state='available';demoBorrow.borrower=null;demoBorrow.due=null;}
   }
   return result;
- }catch{return structuredClone(initialState);}
+ }catch{return cloneInitialState();}
 }
 function save(){ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
 const icons={
